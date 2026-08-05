@@ -7138,7 +7138,87 @@ bool zmController::sendEdScanRequest(NodeInfo *node, uint32_t channels)
     return false;
 }
 
-bool zmController::sendZclDiscoverAttributesRequest(NodeInfo *node, const deCONZ::SimpleDescriptor &sd, uint16_t clusterId, uint16_t startAttribute)
+bool zmController::startDiscoverAttributesRange(uint64_t extAddress, uint8_t endpoint, uint16_t clusterId,
+                                                uint16_t startAttribute, uint16_t endAttribute,
+                                                bool manufacturerSpecific, uint16_t manufacturerCode)
+{
+    if (startAttribute > endAttribute)
+    {
+        return false;
+    }
+
+    if (m_discoverAttributesState.active)
+    {
+        cancelDiscoverAttributesRange();
+    }
+
+    NodeInfo *node = nullptr;
+    for (NodeInfo &n : m_nodes)
+    {
+        if (n.data && n.data->address().ext() == extAddress)
+        {
+            node = &n;
+            break;
+        }
+    }
+
+    if (!node || !node->data)
+    {
+        return false;
+    }
+
+    const deCONZ::SimpleDescriptor *sd = node->data->getSimpleDescriptor(endpoint);
+    if (!sd || !sd->isValid())
+    {
+        return false;
+    }
+
+    m_discoverAttributesState.active = true;
+    m_discoverAttributesState.extAddress = extAddress;
+    m_discoverAttributesState.endpoint = endpoint;
+    m_discoverAttributesState.clusterId = clusterId;
+    m_discoverAttributesState.startAttribute = startAttribute;
+    m_discoverAttributesState.endAttribute = endAttribute;
+    m_discoverAttributesState.nextAttribute = startAttribute;
+    m_discoverAttributesState.manufacturerCode = manufacturerCode;
+    m_discoverAttributesState.manufacturerSpecific = manufacturerSpecific;
+
+    uint32_t remaining = (static_cast<uint32_t>(endAttribute) - startAttribute) + 1;
+    uint8_t maxAttributes = (remaining > 16) ? 16 : static_cast<uint8_t>(remaining);
+
+    if (!sendZclDiscoverAttributesRequest(node, *sd, clusterId, startAttribute, maxAttributes,
+        manufacturerSpecific, manufacturerCode))
+    {
+        m_discoverAttributesState.active = false;
+        return false;
+    }
+
+    emit discoverAttributesStarted(extAddress, endpoint, clusterId,
+                                   startAttribute, endAttribute,
+                                   manufacturerSpecific, manufacturerCode);
+    return true;
+}
+
+void zmController::cancelDiscoverAttributesRange()
+{
+    if (!m_discoverAttributesState.active)
+    {
+        return;
+    }
+
+    const auto state = m_discoverAttributesState;
+    m_discoverAttributesState.active = false;
+
+    emit discoverAttributesFinished(state.extAddress,
+                                    state.endpoint,
+                                    state.clusterId,
+                                    false,
+                                    QLatin1String("cancelled"));
+}
+
+bool zmController::sendZclDiscoverAttributesRequest(NodeInfo *node, const deCONZ::SimpleDescriptor &sd, uint16_t clusterId,
+                                                    uint16_t startAttribute, uint8_t maxAttributes,
+                                                    bool manufacturerSpecific, uint16_t manufacturerCode)
 {
     if (!node || !node->data)
     {
