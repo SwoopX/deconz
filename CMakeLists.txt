@@ -1,14 +1,14 @@
 cmake_minimum_required(VERSION 3.13)
 
 # min supported version macOS High Sierra
-set(CMAKE_OSX_DEPLOYMENT_TARGET "10.13" CACHE STRING "Minimum macOS deployment version")
+set(CMAKE_OSX_DEPLOYMENT_TARGET "15.0" CACHE STRING "Minimum macOS deployment version")
 
 # Phoscon App and WebApp 2016 are fetched as external zip files
 # and are then copied in the respective packages.
 set(PWA_URL http://deconz.dresden-elektronik.de/phoscon_app/phoscon_app_2025-08-29.zip)
 set(WEBAPP_URL http://deconz.dresden-elektronik.de/phoscon_app/webapp_2016.zip)
 
-project(deCONZ VERSION 2.33.0)
+project(deCONZ VERSION 2.33.2)
 
 if (NOT DEFINED BUILD_CHANNEL)
     set(BUILD_CHANNEL "")

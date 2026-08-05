@@ -1,5 +1,9 @@
 #!/bin/env sh
 
+# THIS SCRIPT IS DEPRECATED NOW AND WILL BE REMOVED
+# use build-msys2-qt5.sh instead
+
+
 MINGW_DIR="/c/Qt/5.15.2/mingw81_32/bin"
 ABS_PATH=$PWD
 GCF_VERSION=V4_08_00
