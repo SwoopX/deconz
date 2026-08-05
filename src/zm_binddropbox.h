@@ -20,12 +20,14 @@ namespace Ui {
 class zmBindDropbox;
 class QAbstractButton;
 class QLabel;
+class QTableWidget;
 class QTimer;
 
 namespace deCONZ
 {
 struct BindReq;
 class ApsDataIndication;
+class BindingTable;
 zmBindDropbox *bindDropBox();
 }
 
@@ -41,6 +43,7 @@ public Q_SLOTS:
     void bind();
     void unbind();
     void bindIndCallback(const deCONZ::ApsDataIndication &ind);
+    void mgmtBindRspCallback(quint64 srcAddr, quint8 status, quint8 entries, quint8 startIndex, quint8 listCount, const deCONZ::BindingTable &table);
     void bindTimeout();
 
 protected:
@@ -57,9 +60,16 @@ private:
     bool setU8(QLabel *label, quint8 *value, const QString &source);
     bool setU16(QLabel *label, quint16 *value, const QString &source);
     bool setU64(QLabel *label, quint64 *value, const QString &source);
+    void updateBindingTableView(quint64 srcAddr, const deCONZ::BindingTable &table);
+    QString formatAddress64(quint64 value) const;
+    QString formatHex16(quint16 value) const;
+    QString formatHex8(quint8 value) const;
+    QString clusterName(quint64 srcAddr, quint8 srcEndpoint, quint16 clusterId) const;
     bool hasDstData();
     void clear();
     QTimer *m_timer;
+    QLabel *m_bindingTableInfo;
+    QTableWidget *m_bindingTableView;
     Ui::zmBindDropbox *ui;
     bool m_hasSrcData;
     quint64 m_srcAddr;
