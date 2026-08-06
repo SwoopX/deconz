@@ -56,9 +56,11 @@ zmDiscoverAttributes::zmDiscoverAttributes(QWidget *parent) :
 
     m_startLineEdit = new QLineEdit(targetGroup);
     m_startLineEdit->setPlaceholderText("0x0000");
+    m_startLineEdit->setText("0x0000");
 
     m_endLineEdit = new QLineEdit(targetGroup);
     m_endLineEdit->setPlaceholderText("0xFFFF");
+    m_endLineEdit->setText("0xFFFF");
 
     targetLayout->addRow(tr("Node"), m_targetNodeValue);
     targetLayout->addRow(tr("Endpoint"), m_endpointLineEdit);
@@ -160,6 +162,8 @@ void zmDiscoverAttributes::startDiscovery()
         setStatus(tr("Invalid Endpoint. Use decimal value between 1 and 255."));
         return;
     }
+
+    if (!parseU16(m_startLineEdit->text(), &startAttribute))
     {
         setStatus(tr("Invalid Start Attribute. Use decimal or 0x-prefixed hex."));
         return;
