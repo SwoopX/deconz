@@ -12,9 +12,38 @@
 #define ZM_BINDDROPBOX_H
 #include <QDebug>
 #include <QWidget>
+#include <QSet>
 
 namespace Ui {
     class zmBindDropbox;
+}
+
+struct BindingEntry
+{
+    quint64 srcAddr;
+    quint8 srcEndpoint;
+    quint16 clusterId;
+    quint8 dstAddrMode;
+    quint64 dstExtAddr;
+    quint16 dstGroupAddr;
+    quint8 dstEndpoint;
+
+    bool operator==(const BindingEntry &other) const
+    {
+        return srcAddr == other.srcAddr &&
+        srcEndpoint == other.srcEndpoint &&
+        clusterId == other.clusterId &&
+        dstAddrMode == other.dstAddrMode &&
+        dstExtAddr == other.dstExtAddr &&
+        dstGroupAddr == other.dstGroupAddr &&
+        dstEndpoint == other.dstEndpoint;
+    }
+};
+
+inline uint qHash(const BindingEntry &key, uint seed = 0)
+{
+    return qHash(key.srcAddr, seed) ^ qHash(key.srcEndpoint) ^ qHash(key.clusterId) ^
+    qHash(key.dstAddrMode) ^ qHash(key.dstExtAddr) ^ qHash(key.dstGroupAddr) ^ qHash(key.dstEndpoint);
 }
 
 class zmBindDropbox;
@@ -45,6 +74,7 @@ public Q_SLOTS:
     void bindIndCallback(const deCONZ::ApsDataIndication &ind);
     void mgmtBindRspCallback(quint64 srcAddr, quint8 status, quint8 entries, quint8 startIndex, quint8 listCount, const deCONZ::BindingTable &table);
     void bindTimeout();
+    void setSelectedNode(quint64 nodeAddr);
 
 protected:
     void dragEnterEvent(QDragEnterEvent *event);
@@ -67,6 +97,8 @@ private:
     QString clusterName(quint64 srcAddr, quint8 srcEndpoint, quint16 clusterId) const;
     bool hasDstData();
     void clear();
+    void rebuildBindingTableView();
+
     QTimer *m_timer;
     QLabel *m_bindingTableInfo;
     QTableWidget *m_bindingTableView;
@@ -79,6 +111,8 @@ private:
     quint8 m_srcEndpoint;
     quint8 m_dstEndpoint;
     quint16 m_cluster;
+    quint64 m_selectedNodeAddr;
+    QSet<BindingEntry> m_bindingCache;
 };
 
 #endif // ZM_BINDDROPBOX_H

@@ -34,7 +34,8 @@ zmBindDropbox::zmBindDropbox(QWidget *parent) :
     m_dstEndpoint(0),
     m_cluster(0),
     m_bindingTableInfo(nullptr),
-    m_bindingTableView(nullptr)
+    m_bindingTableView(nullptr),
+    m_selectedNodeAddr(0)
 {
     ui->setupUi(this);
     setAcceptDrops(true);
@@ -458,6 +459,12 @@ void zmBindDropbox::bindTimeout()
 
 void zmBindDropbox::mgmtBindRspCallback(quint64 srcAddr, quint8 status, quint8 entries, quint8 startIndex, quint8 listCount, const deCONZ::BindingTable &table)
 {
+    // Only process responses for the currently selected node
+    if (m_selectedNodeAddr == 0 || srcAddr != m_selectedNodeAddr)
+    {
+        return;
+    }
+
     QString statusText;
 
     if (status == deCONZ::ZdpSuccess)
@@ -492,32 +499,56 @@ void zmBindDropbox::updateBindingTableView(quint64 srcAddr, const deCONZ::Bindin
         return;
     }
 
-    m_bindingTableView->setRowCount(static_cast<int>(table.size()));
-
-    int row = 0;
+    // Add new entries to the cache (duplicates are ignored by QSet)
     for (auto i = table.cbegin(); i != table.cend(); ++i)
     {
         const auto &binding = *i;
-        const QString src = formatAddress64(srcAddr);
-        const QString srcEp = formatHex8(binding.srcEndpoint());
-        const QString cluster = formatHex16(binding.clusterId());
-        QString addrMode = tr("Unknown (%1)").arg(formatHex8(static_cast<quint8>(binding.dstAddressMode())));
+        BindingEntry entry;
+        entry.srcAddr = srcAddr;
+        entry.srcEndpoint = binding.srcEndpoint();
+        entry.clusterId = binding.clusterId();
+        entry.dstAddrMode = static_cast<quint8>(binding.dstAddressMode());
+        entry.dstExtAddr = binding.dstAddress().ext();
+        entry.dstGroupAddr = binding.dstAddress().group();
+        entry.dstEndpoint = binding.dstEndpoint();
+        m_bindingCache.insert(entry);
+    }
+
+    rebuildBindingTableView();
+}
+
+void zmBindDropbox::rebuildBindingTableView()
+{
+    if (!m_bindingTableView)
+    {
+        return;
+    }
+
+    m_bindingTableView->setRowCount(m_bindingCache.size());
+
+    int row = 0;
+    for (const auto &entry : m_bindingCache)
+    {
+        const QString src = formatAddress64(entry.srcAddr);
+        const QString srcEp = formatHex8(entry.srcEndpoint);
+        const QString cluster = formatHex16(entry.clusterId);
+        QString addrMode = tr("Unknown (%1)").arg(formatHex8(entry.dstAddrMode));
         QString dstAddr;
         QString dstEp = QLatin1String("-");
 
-        if (binding.dstAddressMode() == deCONZ::ApsExtAddress)
+        if (entry.dstAddrMode == deCONZ::ApsExtAddress)
         {
             addrMode = tr("IEEE");
-            dstAddr = formatAddress64(binding.dstAddress().ext());
-            dstEp = formatHex8(binding.dstEndpoint());
+            dstAddr = formatAddress64(entry.dstExtAddr);
+            dstEp = formatHex8(entry.dstEndpoint);
         }
-        else if (binding.dstAddressMode() == deCONZ::ApsGroupAddress)
+        else if (entry.dstAddrMode == deCONZ::ApsGroupAddress)
         {
             addrMode = tr("Group");
-            dstAddr = formatHex16(binding.dstAddress().group());
+            dstAddr = formatHex16(entry.dstGroupAddr);
         }
 
-        const QString clName = clusterName(srcAddr, binding.srcEndpoint(), binding.clusterId());
+        const QString clName = clusterName(entry.srcAddr, entry.srcEndpoint, entry.clusterId);
 
         m_bindingTableView->setItem(row, 0, new QTableWidgetItem(src));
         m_bindingTableView->setItem(row, 1, new QTableWidgetItem(srcEp));
@@ -648,4 +679,28 @@ void zmBindDropbox::dstGroupTextChanged(const QString &text)
 {
     Q_UNUSED(text);
     checkButtons();
+}
+
+void zmBindDropbox::setSelectedNode(quint64 nodeAddr)
+{
+    if (m_selectedNodeAddr != nodeAddr)
+    {
+        m_selectedNodeAddr = nodeAddr;
+        m_bindingCache.clear();
+        if (m_bindingTableView)
+        {
+            m_bindingTableView->setRowCount(0);
+        }
+        if (m_bindingTableInfo)
+        {
+            if (nodeAddr != 0)
+            {
+                m_bindingTableInfo->setText(tr("Binding table: waiting for data from %1").arg(formatAddress64(nodeAddr)));
+            }
+            else
+            {
+                m_bindingTableInfo->setText(tr("Binding table: no node selected"));
+            }
+        }
+    }
 }
