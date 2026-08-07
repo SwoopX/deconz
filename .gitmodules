@@ -14,7 +14,7 @@
 [submodule "src/lib"]
 	path = src/lib
 	url = https://github.com/SwoopX/deconz-lib.git
-	branch = grouplist
+	branch = cust
 [submodule "gcfflasher"]
 	path = src/3rdparty/gcfflasher
 	url = https://github.com/dresden-elektronik/gcfflasher.git
