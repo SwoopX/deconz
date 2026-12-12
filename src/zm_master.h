@@ -131,9 +131,6 @@ public:
     enum MasterEvent
     {
         ACTION_PROCESS    = 0,
-        EVENT_GOT_DATA    = 1,
-        EVENT_GOT_STATUS  = 2,
-        EVENT_TIMEOUT     = 3,
         EVENT_ITEM_ADDED  = 4
     };
 
@@ -160,9 +157,7 @@ public:
     bool isOpen();
     void taskHandler(MasterEvent event);
     void handleStateIdle(MasterEvent event);
-    void handleEventGotAck();
     void handleTimeouts();
-    void apsSendFailed(int id);
     deCONZ::State netState();
     bool hasFreeApsRequest();
     uint16_t deviceProtocolVersion() const { return m_devProtocolVersion; }
@@ -175,8 +170,6 @@ Q_SIGNALS:
     void deviceConnected();
     void deviceDisconnected(int);
     void deviceState();
-    void deviceActivity();
-    void deviceStateTimeOut();
     void apsdeDataIndication(const deCONZ::ApsDataIndication&);
     void apsdeDataConfirm(const deCONZ::ApsDataConfirm&);
     void commandQueueEmpty();
@@ -245,7 +238,6 @@ private:
     int m_readParamCount;
     uint16_t m_maxNodes;
     MasterEvent m_taskTimerEvent;
-    int m_taskTimerLine;
     QTimer *m_taskTimer;
     uint16_t m_devProtocolVersion;
     uint32_t m_devFirmwareVersion;
